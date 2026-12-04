@@ -1,9 +1,75 @@
-# data_237
+# How Our Tools Shaped the Exoplanet Catalog
 
-DATA 23700 group project: NASA Exoplanet Archive, Planetary Systems (PS) table.
+DATA 23700 final project · John Mo, Charlie Yang, Yunah Chung
 
-- `data/PS_2026.10.11_20.14.11.csv`: raw download from https://exoplanetarchive.ipac.caltech.edu (2026-10-11 20:14:11). The `#` header lines describe each column.
-- `initial_exploration.ipynb`: loads the data, summary statistics, missingness, and exploratory plots.
-- `figures/`: plots saved by the notebook.
-- `method_analysis.ipynb`: do orbital periods differ by discovery method (Transit vs. Radial Velocity) after adjusting for discovery year, distance and host-star mass? Covers a feasibility check, overlap check, stratified comparisons, regression and interactions. Figures are in `figures/method_analysis/`.
-- `advanced_visualizations.ipynb`: tests the proposal's three expectations (method drives the picture, survey design matters, some planets remain out of reach) and checks that removing the 58 controversial planets doesn't change the results. Figures are in `figures/advanced/`.
+## Project summary
+
+Almost all known exoplanets were found indirectly, and each detection method can only see certain kinds of planets. Radial velocity (the star's "wobble") favors heavy planets and measures mass. Transits (the star's "dimming") favor large planets on short orbits and measure radius. Before 2009, radial velocity made most discoveries and the typical new planet orbited its star in about 250 days. After NASA's Kepler and TESS telescopes began searching for transits, the typical new planet orbited in about 11 days. Our question is **how much of that changing picture reflects the planets, and how much reflects our tools: how has the shift from radial-velocity surveys to Kepler and TESS transits changed the picture of a typical exoplanet, and which kinds of planets remain largely unseen?** Using the NASA Exoplanet Archive's Planetary Systems table (6,445 confirmed planets, one row per planet), we test three expectations. (1) Shifts in the typical orbital period follow shifts in the dominant discovery method: a shift-share decomposition shows that the change in method mix alone accounts for the whole drop. (2) Survey design matters even within one method: Kepler, K2 and TESS planets stop near the longest orbit each survey's observing time allows, and the difference persists around similar stars. (3) Some planets remain out of reach: plotting orbital period against size within each method shows empty regions, especially Earth-sized planets on Earth-like orbits around Sun-like stars. Because radial velocity gives mass and transits give radius, we compare sizes only within a method and use orbital period as the common axis. We describe how the catalog was built and where it is thin; we do not estimate how common any type of planet actually is.
+
+## Repository structure
+
+```
+data_237/
+├── README.md
+├── requirements.txt
+├── data/
+│   └── PS_2026.10.11_20.14.11.csv
+├── initial_exploration.ipynb
+├── method_analysis.ipynb
+├── advanced_visualizations_readable.ipynb
+└── figures/
+    ├── *.png
+    ├── method_analysis/
+    ├── advanced/
+    └── story/
+```
+
+| Path | Contents |
+|---|---|
+| `data/PS_2026.10.11_20.14.11.csv` | Raw download of the NASA Exoplanet Archive Planetary Systems (PS) table, retrieved 2026-10-11 20:14:11. 40,350 rows (several parameter sets per planet) and 92 columns. The `#` header lines describe each column. |
+| `initial_exploration.ipynb` | Loads the data, keeps one row per planet, and checks summary statistics, missingness and key distributions (discoveries per year, mass, radius, orbit size, temperature). |
+| `method_analysis.ipynb` | Asks whether discovery methods find different planets or just look in different places. Compares transit and radial-velocity orbital periods in three stages: a raw comparison, stratification by discovery year, distance and host-star mass (after an overlap check), and multiple regression with interactions. |
+| `advanced_visualizations_readable.ipynb` | The main analysis behind our findings. Section A tests Expectation 1 (method drives the picture, including the method-mix "what if" and shift-share decomposition). Section B tests Expectation 2 (Kepler, K2 and TESS survey fingerprints and a star-matched comparison). Section E tests Expectation 3 (which planets remain out of reach, including the Earth-twin plot). Ends with Figure 1 for the presentation, a robustness check excluding the 58 controversial planets, and conclusions and limitations. |
+| `figures/*.png` | Exploratory plots saved by `initial_exploration.ipynb`. |
+| `figures/method_analysis/` | Plots saved by `method_analysis.ipynb` (coverage, raw comparison, overlap, stratified results, regression forest plot, trend, heterogeneity, diagnostics). |
+| `figures/advanced/` | Plots saved by `advanced_visualizations_readable.ipynb` (`A1_methods_by_era`, `A2_whatif_panel`, `B1_sky_map`, `B2_survey_fingerprints`, `B3_star_matched`, `E1_discovery_orrery`, `E3_planet_portraits`, `E4_earth_twins`). The other files in this folder (`A1_period_landscape`, `A2_decomposition`, `A3_detection_frontier`, `C1_discovery_space`, `C2_orbital_space`, `D1_quantile_profile`, `E2_telescope_report_card`) come from an earlier version of the analysis and are not regenerated by the current notebooks. |
+| `figures/story/fig1_method_timeline.png` | Figure 1 of the presentation: every planet by discovery year and orbital period, colored by method, with the median new planet each year. Saved by the last code cell of `advanced_visualizations_readable.ipynb`. |
+| `requirements.txt` | Python packages needed to run the notebooks. |
+
+## How to run
+
+**1. Environment.** The notebooks were tested with Python 3.13 and the package versions pinned in `requirements.txt` (pandas, NumPy, Matplotlib, SciPy, scikit-learn, statsmodels, plus Jupyter to run them).
+
+```bash
+git clone https://github.com/yunahc20/data_237.git
+cd data_237
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+**2. Data.** The raw data is included in `data/`, so no download is needed. To refresh it, go to the [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu), open the **Planetary Systems** table, download all rows and columns as CSV, and update the file name in each notebook's loading cell. The archive keeps growing, so a newer download will change exact counts.
+
+**3. Run the notebooks** from the repository root, in this order:
+
+1. `initial_exploration.ipynb`
+2. `method_analysis.ipynb`
+3. `advanced_visualizations_readable.ipynb`
+
+Each notebook loads the CSV itself and writes its figures into `figures/`. To run everything from the command line instead:
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace initial_exploration.ipynb
+jupyter nbconvert --to notebook --execute --inplace method_analysis.ipynb
+jupyter nbconvert --to notebook --execute --inplace advanced_visualizations_readable.ipynb
+```
+
+**Data handling shared by the notebooks:** keep only the archive's default parameter set for each planet (`default_flag = 1`), giving one row per planet; exclude the 58 planets flagged as controversial (`pl_controv_flag = 1`) from the main analysis; and treat values reported only as upper or lower limits as missing.
+
+## Contribution statement
+
+All three members contributed to the proposal, the analysis and the final presentation. The work was divided as follows:
+
+- **John Mo:** Wrote the proposal's motivation and research question. Added the controversial-planet robustness check and the presentation's Figure 1 (method timeline), and committed the advanced figures. Designed the Motivation, Methods and Implications slides and presented them. Wrote the README and `requirements.txt`.
+- **Charlie Yang:** Downloaded the NASA Exoplanet Archive data and wrote the proposal's dataset description. Built `initial_exploration.ipynb`, including the data-wrangling decisions (one row per planet via `default_flag`, handling limit values, missingness checks). Led the survey-design analysis (Kepler vs. K2 vs. TESS) and presented the Approach section.
+- **Yunah Chung:** Set up the repository. Built `method_analysis.ipynb` (stratified comparisons and regression) and the advanced visualization notebook, including the shift-share decomposition and the Earth-twin analysis. Rewrote it as the reader-friendly `advanced_visualizations_readable.ipynb` with explanatory markups, and presented the Findings.
